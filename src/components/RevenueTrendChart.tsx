@@ -16,16 +16,13 @@ import {
 import { IncomeRecord, StreamerId } from '../types';
 import { STREAMERS, STREAMER_LIST, MONTH_NAMES_ID } from '../constants';
 import { formatIDR } from '../utils/formatters';
+import { StreamerAvatar } from './StreamerAvatar';
 import {
   TrendingUp,
   TrendingDown,
   Box,
-  Layers,
   ChevronDown,
   ChevronUp,
-  Award,
-  Sparkles,
-  BarChart3,
   Cylinder,
   Activity,
 } from 'lucide-react';
@@ -39,7 +36,6 @@ interface RevenueTrendChartProps {
 export type GraphicType = '3d-bar' | '3d-cylinder' | 'line';
 export type ChartViewMode = 'streamers' | 'platforms' | 'total';
 
-// Helper to adjust color brightness for 3D lighting facets
 function adjustBrightness(hex: string, percent: number): string {
   if (!hex || !hex.startsWith('#')) return hex;
   const num = parseInt(hex.replace('#', ''), 16);
@@ -53,71 +49,42 @@ function adjustBrightness(hex: string, percent: number): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-// ---------------------------------------------------------------------------
-// 1. ISOMETRIC 3D BAR SHAPE
-// ---------------------------------------------------------------------------
+// 1. Isometric 3D Bar Shape
 const Isometric3DBarShape = (props: any) => {
-  const { x, y, width, height, fill, color = fill || '#6366F1' } = props;
-
+  const { x, y, width, height, fill, color = fill || '#4F46E5' } = props;
   if (isNaN(x) || isNaN(y) || isNaN(width)) return null;
 
-  // Depth offsets proportional to width
   const depthX = Math.max(3, Math.min(width * 0.42, 11));
   const depthY = Math.max(2, Math.min(depthX * 0.58, 7));
 
-  // If height is negligible or 0, draw an elegant flat 3D base pedestal
   if (!height || height <= 2) {
     const topPoints = `${x},${y} ${x + depthX},${y - depthY} ${x + width + depthX},${y - depthY} ${x + width},${y}`;
     return (
-      <g opacity={0.35}>
+      <g opacity={0.28}>
         <polygon points={topPoints} fill="#cbd5e1" stroke="#94a3b8" strokeWidth={0.5} />
       </g>
     );
   }
 
   const frontColor = color;
-  const topColor = adjustBrightness(color, 32); // Highlighted lid (light from top-left)
-  const sideColor = adjustBrightness(color, -28); // Shaded right face (depth facet)
+  const topColor = adjustBrightness(color, 30);
+  const sideColor = adjustBrightness(color, -26);
   const gradId = `front-grad-${color.replace('#', '')}-${Math.round(x)}`;
 
-  // SVG Coordinates
-  // Top Lid (Rhombus)
   const topPoints = `${x},${y} ${x + depthX},${y - depthY} ${x + width + depthX},${y - depthY} ${x + width},${y}`;
-
-  // Right Side Extrusion (Depth)
   const sidePoints = `${x + width},${y} ${x + width + depthX},${y - depthY} ${x + width + depthX},${y + height - depthY} ${x + width},${y + height}`;
-
-  // Ground Ambient Drop Shadow
   const shadowPoints = `${x},${y + height} ${x + depthX * 1.2},${y + height - depthY * 0.3} ${x + width + depthX * 1.3},${y + height + depthY * 0.4} ${x + width},${y + height + 3}`;
 
   return (
-    <g className="cursor-pointer transition-transform duration-200 hover:brightness-110">
+    <g className="cursor-pointer transition-opacity duration-150 hover:opacity-90">
       <defs>
-        {/* Subtle vertical gradient for front face */}
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={adjustBrightness(frontColor, 12)} />
           <stop offset="100%" stopColor={frontColor} />
         </linearGradient>
       </defs>
-
-      {/* 3D Floor Shadow */}
-      <polygon
-        points={shadowPoints}
-        fill="rgba(15, 23, 42, 0.16)"
-        filter="blur(1px)"
-      />
-
-      {/* Front Face */}
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill={`url(#${gradId})`}
-        rx={0.5}
-      />
-
-      {/* Left Specular Bevel Line */}
+      <polygon points={shadowPoints} fill="rgba(15, 23, 42, 0.14)" />
+      <rect x={x} y={y} width={width} height={height} fill={`url(#${gradId})`} rx={0.5} />
       <line
         x1={x + 0.75}
         y1={y}
@@ -126,14 +93,7 @@ const Isometric3DBarShape = (props: any) => {
         stroke="rgba(255, 255, 255, 0.45)"
         strokeWidth={0.75}
       />
-
-      {/* Right Side 3D Facet */}
-      <polygon
-        points={sidePoints}
-        fill={sideColor}
-      />
-
-      {/* Top 3D Highlight Lid */}
+      <polygon points={sidePoints} fill={sideColor} />
       <polygon
         points={topPoints}
         fill={topColor}
@@ -144,12 +104,9 @@ const Isometric3DBarShape = (props: any) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// 2. CYLINDER 3D PILLAR SHAPE
-// ---------------------------------------------------------------------------
+// 2. Cylinder 3D Pillar Shape
 const Cylinder3DBarShape = (props: any) => {
-  const { x, y, width, height, fill, color = fill || '#6366F1' } = props;
-
+  const { x, y, width, height, fill, color = fill || '#4F46E5' } = props;
   if (isNaN(x) || isNaN(y) || isNaN(width)) return null;
 
   const rx = width / 2;
@@ -158,18 +115,18 @@ const Cylinder3DBarShape = (props: any) => {
 
   if (!height || height <= 2) {
     return (
-      <g opacity={0.35}>
+      <g opacity={0.28}>
         <ellipse cx={cx} cy={y} rx={rx} ry={ry} fill="#cbd5e1" stroke="#94a3b8" strokeWidth={0.5} />
       </g>
     );
   }
 
-  const topColor = adjustBrightness(color, 36);
-  const darkColor = adjustBrightness(color, -30);
+  const topColor = adjustBrightness(color, 34);
+  const darkColor = adjustBrightness(color, -28);
   const gradId = `cyl-grad-${color.replace('#', '')}-${Math.round(x)}`;
 
   return (
-    <g className="cursor-pointer transition-transform duration-200 hover:brightness-110">
+    <g className="cursor-pointer transition-opacity duration-150 hover:opacity-90">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor={darkColor} />
@@ -178,38 +135,18 @@ const Cylinder3DBarShape = (props: any) => {
           <stop offset="100%" stopColor={darkColor} />
         </linearGradient>
       </defs>
-
-      {/* Ambient shadow beneath base */}
       <ellipse
         cx={cx + 1}
         cy={y + height + 1}
         rx={rx * 1.15}
         ry={ry * 1.1}
-        fill="rgba(15, 23, 42, 0.16)"
-        filter="blur(1px)"
+        fill="rgba(15, 23, 42, 0.14)"
       />
-
-      {/* Cylinder curved body */}
       <path
-        d={`M ${x} ${y} 
-            L ${x} ${y + height} 
-            A ${rx} ${ry} 0 0 0 ${x + width} ${y + height} 
-            L ${x + width} ${y} 
-            Z`}
+        d={`M ${x} ${y} L ${x} ${y + height} A ${rx} ${ry} 0 0 0 ${x + width} ${y + height} L ${x + width} ${y} Z`}
         fill={`url(#${gradId})`}
       />
-
-      {/* Bottom curved rim */}
-      <ellipse
-        cx={cx}
-        cy={y + height}
-        rx={rx}
-        ry={ry}
-        fill={color}
-        opacity={0.65}
-      />
-
-      {/* Top 3D Elliptical Cap */}
+      <ellipse cx={cx} cy={y + height} rx={rx} ry={ry} fill={color} opacity={0.65} />
       <ellipse
         cx={cx}
         cy={y}
@@ -223,15 +160,11 @@ const Cylinder3DBarShape = (props: any) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// MAIN COMPONENT
-// ---------------------------------------------------------------------------
 export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
   records,
   selectedYear,
   onYearChange,
 }) => {
-  // Chart visual type: '3d-bar' (default), '3d-cylinder', or 'line'
   const [graphicType, setGraphicType] = useState<GraphicType>('3d-bar');
   const [viewMode, setChartViewMode] = useState<ChartViewMode>('streamers');
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
@@ -242,7 +175,6 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
     fawwas: true,
   });
 
-  // Available years from records
   const availableYears = useMemo(() => {
     const yearsSet = new Set<number>();
     yearsSet.add(selectedYear);
@@ -256,12 +188,9 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
     return Array.from(yearsSet).sort((a, b) => b - a);
   }, [records, selectedYear]);
 
-  // Aggregate monthly data for selectedYear
   const monthlyData = useMemo(() => {
     return MONTH_NAMES_ID.map((name, idx) => {
       const monthNum = idx + 1;
-
-      // Filter records for this month and selectedYear
       const monthRecords = records.filter((r) => {
         if (!r.transactionDate) return false;
         const [y, m] = r.transactionDate.split('-').map(Number);
@@ -291,7 +220,7 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
 
       return {
         monthIndex: monthNum,
-        monthName: name.slice(0, 3), // e.g. "Jan", "Feb"
+        monthName: name.slice(0, 3),
         fullMonthName: name,
         total,
         shopee,
@@ -305,14 +234,12 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
     });
   }, [records, selectedYear]);
 
-  // Calculate year totals and trends
   const yearSummary = useMemo(() => {
     const totalYear = monthlyData.reduce((sum, m) => sum + m.total, 0);
     const monthsWithIncome = monthlyData.filter((m) => m.total > 0);
     const avgMonthly =
       monthsWithIncome.length > 0 ? totalYear / monthsWithIncome.length : 0;
 
-    // Find highest month
     let bestMonth = monthlyData[0];
     monthlyData.forEach((m) => {
       if (m.total > bestMonth.total) {
@@ -320,13 +247,10 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
       }
     });
 
-    // Month-over-month growth calculation
-    const currentMonthIndex = new Date().getMonth() + 1; // 1-12
+    const currentMonthIndex = new Date().getMonth() + 1;
     const currentMonthData = monthlyData[currentMonthIndex - 1] || { total: 0 };
     const prevMonthData =
-      currentMonthIndex > 1
-        ? monthlyData[currentMonthIndex - 2]
-        : { total: 0 };
+      currentMonthIndex > 1 ? monthlyData[currentMonthIndex - 2] : { total: 0 };
 
     let momGrowthPercent = 0;
     if (prevMonthData.total > 0) {
@@ -338,8 +262,6 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
       totalYear,
       avgMonthly,
       bestMonth,
-      currentMonthTotal: currentMonthData.total,
-      prevMonthTotal: prevMonthData.total,
       momGrowthPercent,
     };
   }, [monthlyData]);
@@ -351,52 +273,46 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
     }));
   };
 
-  // Custom IDR tooltip formatter
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const dataPoint = payload[0]?.payload;
       return (
-        <div className="bg-slate-900/95 text-white p-3.5 rounded-xl shadow-2xl border border-slate-700/80 text-xs backdrop-blur-md min-w-[210px] z-50">
-          <div className="font-extrabold text-sm mb-1.5 text-slate-100 flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="flex items-center gap-1.5">
-              <Box className="w-3.5 h-3.5 text-indigo-400" />
+        <div className="bg-slate-950/95 text-white p-3.5 rounded-xl shadow-2xl border border-slate-800 text-xs backdrop-blur-md min-w-[220px]">
+          <div className="font-display font-bold text-sm mb-2 text-white flex items-center justify-between border-b border-slate-800 pb-2">
+            <span>
               {dataPoint?.fullMonthName} {selectedYear}
             </span>
-            <span className="text-[11px] font-medium text-slate-400">
-              {dataPoint?.sessionCount || 0} Sesi Live
+            <span className="font-sans text-[11px] font-medium text-slate-400">
+              {dataPoint?.sessionCount || 0} sesi
             </span>
           </div>
 
-          <div className="space-y-1.5 pt-1">
-            {payload.map((entry: any, index: number) => {
-              const val = entry.value || 0;
-              return (
-                <div
-                  key={`item-${index}`}
-                  className="flex items-center justify-between gap-3 text-xs"
-                >
+          <div className="space-y-1.5">
+            {payload.map((entry: any, index: number) => (
+              <div
+                key={`item-${index}`}
+                className="flex items-center justify-between gap-4 text-xs"
+              >
+                <span className="flex items-center gap-2 font-medium text-slate-300">
                   <span
-                    className="flex items-center gap-1.5 font-semibold"
-                    style={{ color: entry.color || entry.fill }}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-sm shadow-xs"
-                      style={{ backgroundColor: entry.color || entry.fill }}
-                    />
-                    {entry.name}:
-                  </span>
-                  <span className="font-bold text-slate-100">
-                    {formatIDR(val)}
-                  </span>
-                </div>
-              );
-            })}
+                    className="w-2.5 h-2.5 rounded-xs shrink-0"
+                    style={{ backgroundColor: entry.color || entry.fill }}
+                  />
+                  {entry.name}
+                </span>
+                <span className="font-mono font-semibold text-white tabular-nums">
+                  {formatIDR(entry.value || 0)}
+                </span>
+              </div>
+            ))}
           </div>
 
           {dataPoint && dataPoint.total > 0 && viewMode !== 'total' && (
-            <div className="border-t border-slate-800 mt-2.5 pt-2 flex items-center justify-between text-xs font-bold text-indigo-300">
-              <span>Total Keseluruhan:</span>
-              <span className="text-white font-black">{formatIDR(dataPoint.total)}</span>
+            <div className="border-t border-slate-800 mt-2.5 pt-2 flex items-center justify-between text-xs font-semibold text-slate-300">
+              <span>Total Bulan</span>
+              <span className="font-mono font-bold text-white tabular-nums">
+                {formatIDR(dataPoint.total)}
+              </span>
             </div>
           )}
         </div>
@@ -405,7 +321,6 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
     return null;
   };
 
-  // Helper to render Bar shape based on active graphicType
   const renderBarShape = (color: string) => {
     if (graphicType === '3d-cylinder') {
       return (barProps: any) => <Cylinder3DBarShape {...barProps} color={color} />;
@@ -414,38 +329,27 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4 transition-all">
-      {/* Header bar: Title, Graphic Type Switcher, Year switcher, Collapse toggle */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-violet-700 p-0.5 shadow-md flex items-center justify-center text-white">
-            <Box className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                Tren Kenaikan Pendapatan (Batang 3D Modern)
-              </h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                Tahun {selectedYear}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Visualisasi grafik batang dimensi 3D perbandingan omset antar live streamer & platform
-            </p>
-          </div>
+    <section className="bg-white dark:bg-[#121620] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 overflow-hidden transition-colors">
+      {/* Header Row */}
+      <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80">
+        <div>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Tren Pendapatan Bulanan
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Tahun {selectedYear} · Perbandingan omset bulanan antar live streamer dan platform
+          </p>
         </div>
 
-        {/* Action Controls: Graphic Type Toggle, Year Select, and Collapse */}
-        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-          {/* Graphic Type Switcher (Batang 3D / Silinder 3D / Garis Tren) */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs font-bold">
+        {/* Graphic Switcher + Year + Collapse */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl text-xs font-semibold">
             <button
               onClick={() => setGraphicType('3d-bar')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                 graphicType === '3d-bar'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="Grafik Batang 3D Isometrik"
             >
@@ -454,10 +358,10 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
             </button>
             <button
               onClick={() => setGraphicType('3d-cylinder')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                 graphicType === '3d-cylinder'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="Grafik Pilar Silinder 3D"
             >
@@ -466,10 +370,10 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
             </button>
             <button
               onClick={() => setGraphicType('line')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                 graphicType === 'line'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="Grafik Garis Tren"
             >
@@ -478,12 +382,11 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
             </button>
           </div>
 
-          {/* Year select dropdown */}
           {onYearChange && (
             <select
               value={selectedYear}
               onChange={(e) => onYearChange(parseInt(e.target.value, 10))}
-              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="px-3 py-2 bg-slate-100 dark:bg-slate-800/80 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-white cursor-pointer"
             >
               {availableYears.map((y) => (
                 <option key={y} value={y}>
@@ -493,83 +396,125 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
             </select>
           )}
 
-          {/* Collapse / Expand Toggle */}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
+            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             title={isExpanded ? 'Sembunyikan Grafik' : 'Tampilkan Grafik'}
+            aria-label={isExpanded ? 'Sembunyikan Grafik' : 'Tampilkan Grafik'}
           >
-            {isExpanded ? (
-              <ChevronUp className="w-4 h-4" />
-            ) : (
-              <ChevronDown className="w-4 h-4" />
-            )}
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
       {isExpanded && (
-        <div className="space-y-4 pt-1 animate-fade-in">
-          {/* Mode Tabs and Filter Buttons */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-            {/* View Mode Tabs */}
-            <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700">
+        <div>
+          {/* Unboxed Horizontal Year Insights Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-100 dark:divide-slate-800/80 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/30">
+            <div className="px-5 py-3.5">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Total Omset {selectedYear}
+              </div>
+              <div className="font-mono text-sm sm:text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                {formatIDR(yearSummary.totalYear)}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Rata-rata / Bulan Aktif
+              </div>
+              <div className="font-mono text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">
+                {formatIDR(Math.round(yearSummary.avgMonthly))}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Bulan Tertinggi
+              </div>
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5 tabular-nums">
+                {yearSummary.bestMonth.total > 0
+                  ? `${yearSummary.bestMonth.fullMonthName} · ${formatIDR(yearSummary.bestMonth.total)}`
+                  : 'Belum ada data'}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Pertumbuhan MoM
+              </div>
+              <div className="flex items-center gap-1.5 text-sm font-bold mt-0.5 font-mono tabular-nums">
+                {yearSummary.momGrowthPercent >= 0 ? (
+                  <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    <TrendingUp className="w-3.5 h-3.5" />+{yearSummary.momGrowthPercent.toFixed(1)}%
+                  </span>
+                ) : (
+                  <span className="text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                    <TrendingDown className="w-3.5 h-3.5" />
+                    {yearSummary.momGrowthPercent.toFixed(1)}%
+                  </span>
+                )}
+                <span className="font-sans text-[11px] font-normal text-slate-400">
+                  vs bulan lalu
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mode Tabs & Streamer Filter Toolbar */}
+          <div className="px-5 sm:px-6 pt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl self-start">
               <button
                 onClick={() => setChartViewMode('streamers')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   viewMode === 'streamers'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Per Streamer (4)
               </button>
               <button
                 onClick={() => setChartViewMode('platforms')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   viewMode === 'platforms'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Shopee vs Tokopedia
               </button>
               <button
                 onClick={() => setChartViewMode('total')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   viewMode === 'total'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Total Keseluruhan
               </button>
             </div>
 
-            {/* Quick Streamer toggles when in 'streamers' mode */}
             {viewMode === 'streamers' && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-slate-400 mr-1">Filter Batang:</span>
                 {STREAMER_LIST.map((st) => {
                   const isActive = activeStreamers[st.id];
                   return (
                     <button
                       key={st.id}
                       onClick={() => toggleStreamer(st.id)}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all border ${
+                      className={`inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
                         isActive
-                          ? 'bg-white dark:bg-slate-900 shadow-xs'
-                          : 'opacity-40 bg-slate-100 dark:bg-slate-800 line-through'
+                          ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+                          : 'opacity-45 bg-slate-100 dark:bg-slate-800/60 border-transparent text-slate-500 line-through'
                       }`}
                       style={{
                         borderColor: isActive ? st.color : 'transparent',
-                        color: isActive ? st.color : undefined,
                       }}
                     >
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm"
-                        style={{ backgroundColor: st.color }}
-                      />
+                      <StreamerAvatar streamer={st} size="xs" />
                       <span>{st.name}</span>
                     </button>
                   );
@@ -577,95 +522,40 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
               </div>
             )}
 
-            {/* Platform indicators when in 'platforms' mode */}
             {viewMode === 'platforms' && (
-              <div className="flex items-center gap-3 text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#EE4D2D]" />
+              <div className="flex items-center gap-4 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[#EE4D2D]">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#FF5A1F]" />
                   Shopee Live
                 </span>
-                <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#03AC0E]" />
+                <span className="inline-flex items-center gap-1.5 text-[#00A84F] dark:text-emerald-400">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#00B853]" />
                   Tokopedia Live
                 </span>
               </div>
             )}
           </div>
 
-          {/* Quick Year Insights Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                Total Omset Tahun {selectedYear}
-              </span>
-              <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                {formatIDR(yearSummary.totalYear)}
-              </span>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                Rata-rata / Bulan
-              </span>
-              <span className="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400">
-                {formatIDR(Math.round(yearSummary.avgMonthly))}
-              </span>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block flex items-center gap-1">
-                <Award className="w-3 h-3 text-amber-500" />
-                Bulan Omset Tertinggi
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 truncate block">
-                {yearSummary.bestMonth.total > 0
-                  ? `${yearSummary.bestMonth.fullMonthName} (${formatIDR(yearSummary.bestMonth.total)})`
-                  : '-'}
-              </span>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                Tren Kenaikan MoM
-              </span>
-              <div className="flex items-center gap-1 text-xs sm:text-sm font-black">
-                {yearSummary.momGrowthPercent >= 0 ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    +{yearSummary.momGrowthPercent.toFixed(1)}%
-                  </span>
-                ) : (
-                  <span className="text-rose-600 dark:text-rose-400 flex items-center gap-0.5">
-                    <TrendingDown className="w-3.5 h-3.5" />
-                    {yearSummary.momGrowthPercent.toFixed(1)}%
-                  </span>
-                )}
-                <span className="text-[10px] font-normal text-slate-400">vs bln lalu</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 3D Bar / Cylinder / Line Chart Container */}
-          <div className="h-80 sm:h-96 w-full pt-4">
+          {/* Chart Viewport */}
+          <div className="px-3 sm:px-5 pb-6 pt-4 h-80 sm:h-[360px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               {graphicType === 'line' ? (
-                // Line Chart Render
                 viewMode === 'total' ? (
                   <ComposedChart
                     data={monthlyData}
-                    margin={{ top: 20, right: 15, left: 5, bottom: 5 }}
+                    margin={{ top: 18, right: 16, left: 4, bottom: 4 }}
                   >
                     <defs>
                       <linearGradient id="totalRevenueGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6366F1" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#6366F1" stopOpacity={0.0} />
+                        <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.32} />
+                        <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis
                       stroke="#94a3b8"
-                      fontSize={10}
+                      fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(val) =>
@@ -687,13 +577,13 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
                 ) : viewMode === 'platforms' ? (
                   <LineChart
                     data={monthlyData}
-                    margin={{ top: 20, right: 15, left: 5, bottom: 5 }}
+                    margin={{ top: 18, right: 16, left: 4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis
                       stroke="#94a3b8"
-                      fontSize={10}
+                      fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(val) =>
@@ -703,10 +593,10 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
                     <Tooltip content={<CustomTooltip />} />
                     <Legend
                       verticalAlign="top"
-                      height={36}
+                      height={32}
                       iconType="circle"
                       formatter={(val) => (
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                           {val}
                         </span>
                       )}
@@ -715,31 +605,31 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
                       type="monotone"
                       dataKey="shopee"
                       name="Shopee Live"
-                      stroke="#EE4D2D"
+                      stroke="#FF5A1F"
                       strokeWidth={2.5}
-                      dot={{ r: 3.5, fill: '#EE4D2D', strokeWidth: 2, stroke: '#ffffff' }}
+                      dot={{ r: 3.5, fill: '#FF5A1F', strokeWidth: 2, stroke: '#ffffff' }}
                       activeDot={{ r: 6 }}
                     />
                     <Line
                       type="monotone"
                       dataKey="tokped"
                       name="Tokopedia Live"
-                      stroke="#03AC0E"
+                      stroke="#00B853"
                       strokeWidth={2.5}
-                      dot={{ r: 3.5, fill: '#03AC0E', strokeWidth: 2, stroke: '#ffffff' }}
+                      dot={{ r: 3.5, fill: '#00B853', strokeWidth: 2, stroke: '#ffffff' }}
                       activeDot={{ r: 6 }}
                     />
                   </LineChart>
                 ) : (
                   <LineChart
                     data={monthlyData}
-                    margin={{ top: 20, right: 15, left: 5, bottom: 5 }}
+                    margin={{ top: 18, right: 16, left: 4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis
                       stroke="#94a3b8"
-                      fontSize={10}
+                      fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(val) =>
@@ -749,201 +639,146 @@ export const RevenueTrendChart: React.FC<RevenueTrendChartProps> = ({
                     <Tooltip content={<CustomTooltip />} />
                     <Legend
                       verticalAlign="top"
-                      height={36}
+                      height={32}
                       iconType="circle"
                       formatter={(val) => (
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                           {val}
                         </span>
                       )}
                     />
-                    {activeStreamers.nata && (
-                      <Line
-                        type="monotone"
-                        dataKey="nata"
-                        name="Nata"
-                        stroke={STREAMERS.nata.color}
-                        strokeWidth={2.5}
-                        dot={{ r: 3.5, fill: STREAMERS.nata.color, strokeWidth: 2, stroke: '#ffffff' }}
-                        activeDot={{ r: 6 }}
-                      />
-                    )}
-                    {activeStreamers.dona && (
-                      <Line
-                        type="monotone"
-                        dataKey="dona"
-                        name="Dona"
-                        stroke={STREAMERS.dona.color}
-                        strokeWidth={2.5}
-                        dot={{ r: 3.5, fill: STREAMERS.dona.color, strokeWidth: 2, stroke: '#ffffff' }}
-                        activeDot={{ r: 6 }}
-                      />
-                    )}
-                    {activeStreamers.nina && (
-                      <Line
-                        type="monotone"
-                        dataKey="nina"
-                        name="Nina"
-                        stroke={STREAMERS.nina.color}
-                        strokeWidth={2.5}
-                        dot={{ r: 3.5, fill: STREAMERS.nina.color, strokeWidth: 2, stroke: '#ffffff' }}
-                        activeDot={{ r: 6 }}
-                      />
-                    )}
-                    {activeStreamers.fawwas && (
-                      <Line
-                        type="monotone"
-                        dataKey="fawwas"
-                        name="Fawwas"
-                        stroke={STREAMERS.fawwas.color}
-                        strokeWidth={2.5}
-                        dot={{ r: 3.5, fill: STREAMERS.fawwas.color, strokeWidth: 2, stroke: '#ffffff' }}
-                        activeDot={{ r: 6 }}
-                      />
+                    {STREAMER_LIST.map(
+                      (st) =>
+                        activeStreamers[st.id] && (
+                          <Line
+                            key={st.id}
+                            type="monotone"
+                            dataKey={st.id}
+                            name={st.name}
+                            stroke={st.color}
+                            strokeWidth={2.5}
+                            dot={{ r: 3.5, fill: st.color, strokeWidth: 2, stroke: '#ffffff' }}
+                            activeDot={{ r: 6 }}
+                          />
+                        )
                     )}
                   </LineChart>
                 )
+              ) : viewMode === 'total' ? (
+                <ComposedChart
+                  data={monthlyData}
+                  margin={{ top: 24, right: 16, left: 4, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                  <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val) =>
+                      val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
+                    }
+                  />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
+                  <Bar
+                    dataKey="total"
+                    name="Total Pendapatan"
+                    shape={renderBarShape('#4F46E5')}
+                    maxBarSize={44}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="total"
+                    name="Garis Tren"
+                    stroke="#E11D48"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#E11D48', strokeWidth: 2, stroke: '#ffffff' }}
+                  />
+                </ComposedChart>
+              ) : viewMode === 'platforms' ? (
+                <BarChart
+                  data={monthlyData}
+                  margin={{ top: 24, right: 16, left: 4, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                  <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val) =>
+                      val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
+                    }
+                  />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
+                  <Legend
+                    verticalAlign="top"
+                    height={32}
+                    formatter={(val) => (
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        {val}
+                      </span>
+                    )}
+                  />
+                  <Bar
+                    dataKey="shopee"
+                    name="Shopee Live"
+                    shape={renderBarShape('#FF5A1F')}
+                    maxBarSize={30}
+                  />
+                  <Bar
+                    dataKey="tokped"
+                    name="Tokopedia Live"
+                    shape={renderBarShape('#00B853')}
+                    maxBarSize={30}
+                  />
+                </BarChart>
               ) : (
-                // 3D BAR / 3D CYLINDER RENDER
-                viewMode === 'total' ? (
-                  <ComposedChart
-                    data={monthlyData}
-                    margin={{ top: 30, right: 15, left: 5, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(val) =>
-                        val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
-                      }
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    {/* 3D Bar for Total */}
-                    <Bar
-                      dataKey="total"
-                      name="Total Pendapatan"
-                      shape={renderBarShape('#6366F1')}
-                      maxBarSize={48}
-                    />
-                    {/* Floating Trendline over 3D Bars */}
-                    <Line
-                      type="monotone"
-                      dataKey="total"
-                      name="Garis Tren Total"
-                      stroke="#F43F5E"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#F43F5E', strokeWidth: 2, stroke: '#ffffff' }}
-                    />
-                  </ComposedChart>
-                ) : viewMode === 'platforms' ? (
-                  <BarChart
-                    data={monthlyData}
-                    margin={{ top: 30, right: 15, left: 5, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(val) =>
-                        val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
-                      }
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend
-                      verticalAlign="top"
-                      height={36}
-                      formatter={(val) => (
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                          {val}
-                        </span>
-                      )}
-                    />
-                    <Bar
-                      dataKey="shopee"
-                      name="Shopee Live"
-                      shape={renderBarShape('#EE4D2D')}
-                      maxBarSize={32}
-                    />
-                    <Bar
-                      dataKey="tokped"
-                      name="Tokopedia Live"
-                      shape={renderBarShape('#03AC0E')}
-                      maxBarSize={32}
-                    />
-                  </BarChart>
-                ) : (
-                  // Per Streamer 4-Bar Chart
-                  <BarChart
-                    data={monthlyData}
-                    margin={{ top: 30, right: 15, left: 5, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
-                    <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(val) =>
-                        val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
-                      }
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend
-                      verticalAlign="top"
-                      height={36}
-                      formatter={(val) => (
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                          {val}
-                        </span>
-                      )}
-                    />
-                    {activeStreamers.nata && (
-                      <Bar
-                        dataKey="nata"
-                        name="Nata"
-                        shape={renderBarShape(STREAMERS.nata.color)}
-                        maxBarSize={20}
-                      />
+                <BarChart
+                  data={monthlyData}
+                  margin={{ top: 24, right: 16, left: 4, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.2} vertical={false} />
+                  <XAxis dataKey="monthName" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val) =>
+                      val >= 1000000 ? `${(val / 1000000).toFixed(0)}Jt` : `${val}`
+                    }
+                  />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
+                  <Legend
+                    verticalAlign="top"
+                    height={32}
+                    formatter={(val) => (
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        {val}
+                      </span>
                     )}
-                    {activeStreamers.dona && (
-                      <Bar
-                        dataKey="dona"
-                        name="Dona"
-                        shape={renderBarShape(STREAMERS.dona.color)}
-                        maxBarSize={20}
-                      />
-                    )}
-                    {activeStreamers.nina && (
-                      <Bar
-                        dataKey="nina"
-                        name="Nina"
-                        shape={renderBarShape(STREAMERS.nina.color)}
-                        maxBarSize={20}
-                      />
-                    )}
-                    {activeStreamers.fawwas && (
-                      <Bar
-                        dataKey="fawwas"
-                        name="Fawwas"
-                        shape={renderBarShape(STREAMERS.fawwas.color)}
-                        maxBarSize={20}
-                      />
-                    )}
-                  </BarChart>
-                )
+                  />
+                  {STREAMER_LIST.map(
+                    (st) =>
+                      activeStreamers[st.id] && (
+                        <Bar
+                          key={st.id}
+                          dataKey={st.id}
+                          name={st.name}
+                          shape={renderBarShape(st.color)}
+                          maxBarSize={18}
+                        />
+                      )
+                  )}
+                </BarChart>
               )}
             </ResponsiveContainer>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };

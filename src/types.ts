@@ -6,6 +6,7 @@ export interface StreamerProfile {
   id: StreamerId;
   name: string;
   avatar: string;
+  avatarUrl?: string;
   color: string;
   badgeBg: string;
   badgeBorder: string;

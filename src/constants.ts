@@ -1,11 +1,16 @@
 import { StreamerProfile, PlatformId, StreamerId } from './types';
+import avatarNata from './assets/images/avatar_nata_streamer_1796184078844.jpg';
+import avatarDona from './assets/images/avatar_dona_streamer_1796184078013.jpg';
+import avatarNina from './assets/images/avatar_nina_streamer_1796184078134.jpg';
+import avatarFawwas from './assets/images/avatar_fawwas_streamer_1796184078635.jpg';
 
 export const STREAMERS: Record<StreamerId, StreamerProfile> = {
   nata: {
     id: 'nata',
     name: 'Nata',
     avatar: '👩🏻‍💼',
-    color: '#6366F1', // Indigo
+    avatarUrl: avatarNata,
+    color: '#4F46E5', // Cobalt Indigo
     badgeBg: 'bg-indigo-50 dark:bg-indigo-950/60',
     badgeBorder: 'border-indigo-200 dark:border-indigo-800',
     textColor: 'text-indigo-700 dark:text-indigo-300',
@@ -16,7 +21,8 @@ export const STREAMERS: Record<StreamerId, StreamerProfile> = {
     id: 'dona',
     name: 'Dona',
     avatar: '👱🏻‍♀️',
-    color: '#10B981', // Emerald
+    avatarUrl: avatarDona,
+    color: '#059669', // Mint Emerald
     badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60',
     badgeBorder: 'border-emerald-200 dark:border-emerald-800',
     textColor: 'text-emerald-700 dark:text-emerald-300',
@@ -27,18 +33,20 @@ export const STREAMERS: Record<StreamerId, StreamerProfile> = {
     id: 'nina',
     name: 'Nina',
     avatar: '👩🏽',
-    color: '#EC4899', // Pink / Rose
-    badgeBg: 'bg-pink-50 dark:bg-pink-950/60',
-    badgeBorder: 'border-pink-200 dark:border-pink-800',
-    textColor: 'text-pink-700 dark:text-pink-300',
-    accentGradient: 'from-pink-500 to-rose-600',
+    avatarUrl: avatarNina,
+    color: '#E11D48', // Studio Coral Rose
+    badgeBg: 'bg-rose-50 dark:bg-rose-950/60',
+    badgeBorder: 'border-rose-200 dark:border-rose-800',
+    textColor: 'text-rose-700 dark:text-rose-300',
+    accentGradient: 'from-rose-500 to-pink-600',
     commissionRate: 5,
   },
   fawwas: {
     id: 'fawwas',
     name: 'Fawwas',
     avatar: '👨🏻‍💻',
-    color: '#F59E0B', // Amber
+    avatarUrl: avatarFawwas,
+    color: '#D97706', // Marigold Amber
     badgeBg: 'bg-amber-50 dark:bg-amber-950/60',
     badgeBorder: 'border-amber-200 dark:border-amber-800',
     textColor: 'text-amber-800 dark:text-amber-300',
